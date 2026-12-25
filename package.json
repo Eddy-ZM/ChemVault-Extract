@@ -11,7 +11,12 @@
     "workers/webhook-delivery"
   ],
   "overrides": {
-    "postcss": "8.5.15"
+    "postcss": "8.5.23",
+    "glob": "14.0.6",
+    "sharp": "0.35.5",
+    "terser": "5.51.4",
+    "undici": "7.30.1",
+    "ws": "8.23.1"
   },
   "scripts": {
     "dev": "npm run dev -w apps/web",
