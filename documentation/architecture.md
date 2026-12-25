@@ -2,14 +2,14 @@
 
 ## Product state
 
-ChemVault Extract is a sunset compatibility repository. ChemVault Lab owns all new laboratory extraction, review, search, batch, and export journeys. The Next.js/OpenNext surface at `app.chemvault.science` redirects non-API routes to the equivalent Lab path and publishes deprecation/successor headers. Public `/api/*` traffic is terminated at middleware with structured HTTP 410, while `/health` remains available for deployment checks.
+ChemVault Lab owns laboratory extraction, review, search, batch, and export journeys. The Worker at `app.chemvault.science` uses `apps/web/retirement/worker.mjs` as its only application module. Its build copies that module into the existing Wrangler entrypoint and emits only a robots file under the assets binding. The Worker needs no origin fetch, session, database, queue or billing integration.
 
 The legacy FastAPI/PostgreSQL/Redis/R2 implementation remains source evidence for export, lifecycle, and compatibility work; its backend and queue workers are no longer deployed by the public frontend workflow.
 
 ## Trust boundaries
 
 - Browser product traffic terminates at the fixed Lab successor URL; request parameters cannot choose another redirect host.
-- Public legacy API traffic cannot bypass retirement middleware into old Next handlers, and SDKs cannot silently select a dead hosted origin.
+- The Worker never loads Next.js handlers. Public legacy API paths and unsafe methods return HTTP 410. A separate Next.js middleware delegates to the same Worker if an archived checkout is started manually.
 - Legacy API code derives user/workspace scope server-side and keeps lifecycle operations behind a service credential.
 - Provider, Stripe, database, object-store, email, webhook, and queue secrets remain server-side.
 - Lab compatibility APIs operate on Lab-owned records and are not evidence that historical Extract records were migrated.
@@ -18,7 +18,7 @@ The legacy FastAPI/PostgreSQL/Redis/R2 implementation remains source evidence fo
 
 - Historical customer data requires an explicit census, export, retention, and deletion decision before infrastructure removal.
 - API/SDK consumers do not follow browser redirects; compatibility retirement requires traffic evidence and communication.
-- `PRODUCT_MODE=legacy` is an emergency rollback only and must not be enabled without a healthy legacy backend.
+- Environment variables cannot re-enable the legacy product or change the successor origin. Recovery of an independent data plane requires a separate operational review.
 
 There is no scheduled job owned here. Legacy AI, webhooks, lifecycle, and queue behavior is documented in `automation.md`.
 

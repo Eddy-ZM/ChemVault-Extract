@@ -3,14 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build",
-    "start": "next start --hostname 0.0.0.0",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:deploy": "opennextjs-cloudflare build && wrangler deploy",
-    "cf:preview": "opennextjs-cloudflare build && wrangler dev",
-    "preview:cloudflare": "opennextjs-cloudflare build && wrangler dev",
-    "deploy:cloudflare": "opennextjs-cloudflare build && wrangler deploy"
+    "dev": "node --watch retirement/serve.mjs",
+    "build": "npm run test:retirement && npm run cf:build",
+    "start": "node retirement/serve.mjs",
+    "test:retirement": "node --test retirement/worker.test.mjs",
+    "cf:build": "node retirement/build.mjs",
+    "cf:deploy": "npm run deploy:cloudflare",
+    "cf:preview": "npm run preview:cloudflare",
+    "preview:cloudflare": "npm run cf:build && wrangler dev",
+    "deploy:cloudflare": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@chemvault-extract/schemas": "file:../../packages/schemas",

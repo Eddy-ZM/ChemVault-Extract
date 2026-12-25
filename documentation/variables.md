@@ -2,7 +2,7 @@
 
 | Name/group | Used by | Scope/source | Rotation | Failure/risk |
 | --- | --- | --- | --- | --- |
-| `NEXT_PUBLIC_CHEMVAULT_LAB_URL`, `NEXT_PUBLIC_PRODUCT_MODE` | Sunset redirect and API 410 successor metadata | Build/runtime public config | On successor/cutover decision | Wrong value misroutes users; URL is operator-controlled |
+| `NEXT_PUBLIC_CHEMVAULT_LAB_URL`, `NEXT_PUBLIC_PRODUCT_MODE` | Existing release configuration checks | Public configuration | Reviewed change only | The retirement Worker ignores overrides and uses the fixed Lab origin |
 | `DATABASE_URL`, Redis/queue settings | Legacy API/jobs | Server secrets/variables | Resource migration | Legacy data/job paths unavailable |
 | Object-store credentials | Legacy documents/exports | Server secrets | Every 90 days/incident | Reads/exports unavailable; never expose client-side |
 | AI/provider keys | Legacy extraction | Server secrets | Provider policy/incident | Extraction unavailable; frozen feature surface |

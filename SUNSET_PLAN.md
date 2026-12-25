@@ -1,6 +1,6 @@
 # ChemVault Extract transition plan
 
-ChemVault Extract is in maintenance mode. ChemVault Lab is the successor for new laboratory analysis workflows.
+ChemVault Extract is retired. ChemVault Lab owns the laboratory application. Keep the old domain available for existing links.
 
 ## Product rules
 
@@ -29,14 +29,29 @@ ChemVault Extract is in maintenance mode. ChemVault Lab is the successor for new
 
 ## Current cutover state
 
-- Non-API browser routes redirect to the equivalent ChemVault Lab path with deprecation and successor headers.
-- Public `/api/*` requests return structured HTTP 410 with successor metadata; the SDKs have no default hosted Extract origin.
+- The dedicated retirement Worker redirects browser GET and HEAD requests to the equivalent Lab path with a fixed HTTPS origin, deprecation and successor headers. It preserves known search filters and discards credentials, unknown parameters and legacy login return URLs.
+- Public `/api`, `/v1` and their descendants return HTTP 410 with a successor link. Other methods also return 410, so forms, uploads and writes are never replayed against Lab. A successor link identifies where to start migration and does not promise support for every legacy operation.
+- `/health` reports the retirement service and successor. `/robots.txt` disallows crawling. The old Next.js bundles, asset directories, service worker, manifest and sitemap return 410. The favicon points to Lab.
 - ChemVault Lab owns new upload, analysis, records, review, batch, search, export, Files writeback, and event workflows.
 - The Extract deployment workflow no longer deploys the legacy FastAPI gateway, webhook queue, or background workers.
 - No historical production data plane was discovered in the verified Cloudflare/GitHub scope. Do not claim that an independently managed dataset was migrated; if one is discovered, apply the documented late-discovery procedure before deletion.
 
-The frozen lifecycle endpoint under `/internal/lifecycle/{userSystemId}` is the recovery control-plane implementation for export and deletion reconciliation. It is not exposed by the public redirect deployment.
+## Release checks
 
-Set `READ_ONLY_MODE=true` after the census and customer-communication gates are satisfied. Historical reads, data exports, billing webhooks, logout, and lifecycle deletion remain available; other writes return HTTP 410 with `Deprecation`, `Sunset`, and successor `Link` headers.
+1. Verify the Lab schema, sign-in, deep links and authenticated compatibility routes before switching the old hostname.
+2. Run `npm run build`, `npm run cf:build -w apps/web` and `npm run test:js-sdk`. The published files are `apps/web/.open-next/worker.js` and `apps/web/.open-next/assets/robots.txt`. The paths match the existing Wrangler configuration.
+3. After deployment, check `/health`, a document link, a search with a project filter, and HTTP 410 for both API prefixes, a POST and an old asset. Check the actual public responses separately from the build results.
+
+## SDK transition
+
+The JavaScript and Python clients append `/v1` to an explicit base URL. Configure the Lab origin only after verifying that deployment. Supply a current Lab bearer session using the client's bearer option. Existing Extract API keys remain retired. The session grants its owner's access and must be kept private.
+
+Default SDK uploads use local parsing. Explicit extraction can run longer than the old client timeout and returns a new `result_id`. Fetch that result for updated records. The SDK download endpoint returns metadata. Request the returned relative URL on the same Lab origin with a current session. Project downloads recheck approvals at download time.
+
+## Historical data recovery
+
+The frozen lifecycle endpoint under `/internal/lifecycle/{userSystemId}` supports export and deletion reconciliation only in a separately recovered legacy environment. The public Worker cannot reach this endpoint.
+
+In such an environment, set `READ_ONLY_MODE=true` after the census and customer-communication gates are satisfied. Historical reads, data exports, billing webhooks, logout and lifecycle deletion remain available. Other writes return HTTP 410.
 
 The protected `GET /internal/sunset/census` endpoint reports users, active paid subscriptions, documents, open batch jobs, and pending exports. Review it before enabling read-only mode and again before final shutdown.

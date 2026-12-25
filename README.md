@@ -1,17 +1,16 @@
 # ChemVault Extract
 
-ChemVault Extract is the retired predecessor of ChemVault Lab. It is retained during the migration window for compatibility, security maintenance, historical export, billing reconciliation, and account-lifecycle work.
+ChemVault Extract is retired. Its public Worker handles old links. The archived application and backend remain available for historical exports, billing reconciliation, and account-lifecycle recovery.
 
-All new laboratory workflows now belong to [ChemVault Lab](https://lab.chemvault.science):
+Use [ChemVault Lab](https://lab.chemvault.science) for laboratory work.
 
-- laboratory document and instrument-file upload;
-- deterministic and AI-assisted structured extraction;
-- document, chemical, reaction, and measurement records;
-- review, correction, approval, search, batch processing, and exports;
-- Files import, derived-artifact writeback, and notification events;
-- Extract-compatible API routes backed by Lab-owned records.
+Lab handles document and instrument-file uploads, extraction, records, review, batch processing, exports and Files integration.
 
-The public Extract website redirects product routes to the equivalent Lab location. Requests under `/api/*` return a structured HTTP 410 response naming Lab as the successor; they are not proxied to the frozen backend. The published JavaScript and Python clients also require an explicit self-hosted legacy base URL and no longer default to a hosted Extract API. The deployment workflow publishes only this sunset surface; it no longer deploys the legacy FastAPI gateway, webhook queue, or background workers.
+The Worker at `app.chemvault.science` redirects browser GET and HEAD requests to Lab. It returns HTTP 410 for `/api`, `/v1`, their descendants, and methods other than GET or HEAD. Read the successor link and start a new authenticated request in Lab. Old cookies and API keys do not grant access.
+
+The archived JavaScript and Python clients require an explicit base URL. After the Lab compatibility routes are deployed, use `https://lab.chemvault.science` as the base for supported calls. Both clients append `/v1` and need a valid Lab bearer session. See [the transition plan](SUNSET_PLAN.md) for limitations.
+
+`npm run build` runs retirement tests and creates the deployment files. `npm start` previews the redirect service on port 3000. The public build contains only the retirement Worker and a robots file. The root deployment script targets only this Worker.
 
 Historical Extract data is not assumed to be migrated merely because compatible Lab routes exist. Legacy infrastructure may be removed only after the census, export/deletion reconciliation, subscription closure, retention, traffic, and customer-communication gates in [SUNSET_PLAN.md](SUNSET_PLAN.md) are complete.
 
