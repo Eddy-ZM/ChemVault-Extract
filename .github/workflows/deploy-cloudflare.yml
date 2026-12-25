@@ -1,23 +1,73 @@
 name: Deploy Extract sunset redirect
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/deploy-cloudflare.yml"
-      - "apps/web/**"
-      - "packages/**"
-      - "package.json"
-      - "package-lock.json"
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact main commit approved in Hub
+        required: true
+        type: string
+      expires:
+        description: Expiration of the Hub approval in Unix seconds
+        required: true
+        type: string
+      signature:
+        description: Detached Ed25519 signature from Hub (standard padded Base64)
+        required: true
+        type: string
 
 concurrency:
   group: cloudflare-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  Verify:
+    name: Verify Hub approval
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Verify release and Ed25519 signature
+        shell: bash
+        env:
+          HUB_COMMIT: ${{ inputs.commit }}
+          HUB_EXPIRES: ${{ inputs.expires }}
+          HUB_SIGNATURE: ${{ inputs.signature }}
+        run: |
+          node <<'NODE'
+          'use strict';
+          const { verify } = require('node:crypto');
+          const {
+            GITHUB_REPOSITORY: repository, GITHUB_SHA: sha, GITHUB_REF: ref,
+            GITHUB_EVENT_NAME: event, GITHUB_RUN_ATTEMPT: attempt,
+            HUB_COMMIT: commit = '', HUB_EXPIRES: expires = '', HUB_SIGNATURE: signature = ''
+          } = process.env;
+          function requireValid(condition) {
+            if (!condition) throw new Error('Invalid or expired Hub approval');
+          }
+
+          requireValid(event === 'workflow_dispatch' && attempt === '1');
+          requireValid(repository === 'Eddy-ZM/ChemVault-Extract' && ref === 'refs/heads/main');
+          requireValid(commit.length === 40 && /^[0-9a-f]{40}$/.test(commit) && commit === sha);
+          requireValid(expires.length === 10 && /^[0-9]{10}$/.test(expires));
+          const ttl = Number(expires) - Math.floor(Date.now() / 1000);
+          requireValid(ttl > 0 && ttl <= 900);
+          requireValid(signature.length === 88 && /^[A-Za-z0-9+/]{86}==$/.test(signature));
+          const bytes = Buffer.from(signature, 'base64');
+          requireValid(bytes.length === 64 && bytes.toString('base64') === signature);
+
+          const publicKey = [
+            '-----BEGIN PUBLIC KEY-----',
+            'MCowBQYDK2VwAyEANQtuvJHWq7DS+YVimZMVR1qm2g8Jo+2WTC70hP9Fp8M=',
+            '-----END PUBLIC KEY-----'
+          ].join('\n');
+          const data = Buffer.from(['zm-hub-v1', repository, sha, expires].join('\n'), 'utf8');
+          requireValid(verify(null, data, publicKey, bytes));
+          NODE
+
   deploy:
+    needs: Verify
+    if: github.run_attempt == '1'
     name: Build and deploy redirect surface
     runs-on: ubuntu-latest
     permissions:
